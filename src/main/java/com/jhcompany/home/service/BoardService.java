@@ -4,8 +4,10 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.jhcompany.home.dto.BoardRequestDto;
 import com.jhcompany.home.dto.BoardResponseDto;
 import com.jhcompany.home.entity.Board;
+import com.jhcompany.home.entity.SiteUser;
 import com.jhcompany.home.repository.BoardRepository;
 import com.jhcompany.home.repository.UserRepository;
 
@@ -33,5 +35,46 @@ public class BoardService {
 		);
 		
 		return new BoardResponseDto(board); //Board entity를 BoardResponseDto로 변경
+	}
+	
+	//게시글 쓰기
+	public void create(BoardRequestDto bdto, String username) {
+		SiteUser user = userRepository.findByUsername(username).orElseThrow(() ->
+				new IllegalArgumentException("회원이 없습니다")
+		);
+		
+		Board board = new Board();
+		board.setTitle(bdto.getTitle());
+		board.setContent(bdto.getContent());
+		board.setAuthor(user);
+		
+		boardRepository.save(board);
+	}
+	
+	//게시글 수정
+	public void update(Long id, BoardRequestDto bdto, String username) {
+		Board board = boardRepository.findById(id).orElseThrow(() ->
+				new IllegalArgumentException("해당 게시글이 없습니다")
+		); //기존 글 불러오기
+		
+		if(!board.getAuthor().getUsername().equals(username)) {
+			throw new IllegalArgumentException("작성자만 수정 또는 삭제할 수 있습니다");
+		}
+		
+		board.setTitle(bdto.getTitle());
+		board.setContent(bdto.getContent());
+	}
+	
+	//게시글 삭제
+	public void delete(Long id, String username) {
+		Board board = boardRepository.findById(id).orElseThrow(() ->
+				new IllegalArgumentException("해당 게시글이 없습니다")
+		);
+		
+		if(!board.getAuthor().getUsername().equals(username)) {
+			throw new IllegalArgumentException("작성자만 수정 또는 삭제할 수 있습니다");
+		}
+		
+		boardRepository.delete(board);
 	}
 }
